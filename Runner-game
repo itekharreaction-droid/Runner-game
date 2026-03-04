@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Runner Game</title>
+  <style>
+    body { margin:0; overflow:hidden; background:#87CEEB; }
+    canvas { display:block; background:#ddd; }
+
+    .controls {
+      position: fixed;
+      bottom: 20px;
+      width: 100%;
+      text-align: center;
+    }
+
+    button {
+      padding: 15px 25px;
+      margin: 10px;
+      font-size: 20px;
+      border: none;
+      border-radius: 10px;
+      background: black;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<div class="controls">
+  <button onclick="moveLeft()">⬅</button>
+  <button onclick="jump()">⬆</button>
+  <button onclick="moveRight()">➡</button>
+</div>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const laneWidth = canvas.width / 3;
+let currentLane = 1;
+
+let player = {
+  width: 60,
+  height: 80,
+  y: canvas.height - 180,
+  vy: 0,
+  gravity: 0.8,
+  jumping: false
+};
+
+let obstacles = [];
+let speed = 6;
+let score = 0;
+let gameOver = false;
+
+function getLaneX(lane) {
+  return lane * laneWidth + laneWidth/2 - player.width/2;
+}
+
+function drawPlayer() {
+  let x = getLaneX(currentLane);
+
+  // Body
+  ctx.fillStyle = "blue";
+  ctx.fillRect(x, player.y, player.width, player.height);
+
+  // Face
+  ctx.fillStyle = "yellow";
+  ctx.fillRect(x+10, player.y+10, 40, 30);
+
+  // Eyes
+  ctx.fillStyle = "black";
+  ctx.fillRect(x+18, player.y+20, 5, 5);
+  ctx.fillRect(x+35, player.y+20, 5, 5);
+}
+
+function createObstacle() {
+  let lane = Math.floor(Math.random() * 3);
+  obstacles.push({
+    lane: lane,
+    y: -60,
+    width: 60,
+    height: 60
+  });
+}
+
+function drawObstacles() {
+  ctx.fillStyle = "red";
+  obstacles.forEach((obs, index) => {
+    obs.y += speed;
+    ctx.fillRect(getLaneX(obs.lane), obs.y, obs.width, obs.height);
+
+    if (
+      obs.lane === currentLane &&
+      player.y + player.height > obs.y &&
+      player.y < obs.y + obs.height
+    ) {
+      gameOver = true;
+    }
+
+    if (obs.y > canvas.height) {
+      obstacles.splice(index, 1);
+      score++;
+    }
+  });
+}
+
+function drawLanes() {
+  ctx.strokeStyle = "white";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(laneWidth, 0);
+  ctx.lineTo(laneWidth, canvas.height);
+  ctx.moveTo(laneWidth*2, 0);
+  ctx.lineTo(laneWidth*2, canvas.height);
+  ctx.stroke();
+}
+
+function drawScore() {
+  ctx.fillStyle = "black";
+  ctx.font = "25px Arial";
+  ctx.fillText("Score: " + score, 20, 40);
+}
+
+function update() {
+  if (gameOver) {
+    ctx.fillStyle = "black";
+    ctx.font = "40px Arial";
+    ctx.fillText("GAME OVER", canvas.width/2 - 120, canvas.height/2);
+    return;
+  }
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  player.y += player.vy;
+  player.vy += player.gravity;
+
+  if (player.y >= canvas.height - 180) {
+    player.y = canvas.height - 180;
+    player.jumping = false;
+  }
+
+  drawLanes();
+  drawPlayer();
+  drawObstacles();
+  drawScore();
+
+  speed += 0.002;
+  requestAnimationFrame(update);
+}
+
+function moveLeft() {
+  if (currentLane > 0) currentLane--;
+}
+
+function moveRight() {
+  if (currentLane < 2) currentLane++;
+}
+
+function jump() {
+  if (!player.jumping) {
+    player.vy = -15;
+    player.jumping = true;
+  }
+}
+
+setInterval(createObstacle, 1200);
+update();
+</script>
+
+</body>
+</html>
